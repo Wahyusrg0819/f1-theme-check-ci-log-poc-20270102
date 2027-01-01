@@ -1,0 +1,30 @@
+name: theme-check-ci-log-poc
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install theme-check 4.1.0 (outside the theme root)
+        run: npm install --prefix /tmp/tc @shopify/theme-check-node@4.1.0 --no-audit --no-fund
+
+      - name: Create runtime canary file outside ./theme
+        run: |
+          TOKEN=$(openssl rand -hex 12)
+          printf '{{ CANARY_%s }}\n' "$TOKEN" > "$GITHUB_WORKSPACE/canary.liquid"
+          echo "Wrote canary.liquid outside ./theme; token is only in the file."
+
+      - name: Run theme-check on ./theme
+        run: node /tmp/tc/node_modules/@shopify/theme-check-node/dist/cli.js ./theme
